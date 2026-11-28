@@ -75,3 +75,17 @@ they're part of the compatibility contract. Don't rename them ad hoc; ask first.
 
 Follow existing patterns in neighboring code. If the intended behavior or a
 contract question is ambiguous, ask instead of guessing.
+
+## Engineering scope and evidence
+
+- Inspect the implementation, tests, current diff and relevant open issues/PRs before changing code. Preserve unrelated work and report when GitHub is unavailable.
+- Keep one owner for each policy or operation. Search for reusable helpers before adding code; combine real duplication and remove superseded implementations without breaking public contracts.
+- Make only the requested change and necessary tests/docs. Prefer one logical change per PR; around 400 changed lines is a review signal, not a hard limit. Explain larger reviewable stages first.
+- Add a regression test that fails before a bug fix where the available tooling permits; new behaviour needs verification. Never weaken assertions, hide failures or invent test results.
+- Review the entire diff. Record exact commands, source identity, environment, actual pass/fail/ignored/skipped counts where available, missing coverage and a readiness verdict. A successful build or static check alone is not functional verification.
+- Commit, push, publish or open/merge PRs only within the user's authorisation. Do not make live system changes to prove a fix.
+- Record durable discoveries and decisions in the handoff; avoid duplicating existing contracts, and keep user documentation consistent with visible behaviour.
+
+Treat login, interactive and non-interactive shell startup as distinct paths. Test sourcing, install/upgrade/uninstall in a temporary HOME; preserve existing profiles, local overrides and stable helper output. Verify missing tools, quoting, paths with spaces, repeated sourcing and failure exits. Do not install into a real home directory for testing.
+
+Read [testing](TESTING.md) and [handoff](HANDOFF.md) before changing or verifying behaviour. Preserve all existing project-specific contracts and checks.
