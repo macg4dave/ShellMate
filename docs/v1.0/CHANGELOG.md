@@ -6,6 +6,8 @@ This repo is a portable Bash login profile (macOS + Linux) with helper functions
 
 ## Unreleased
 
+## 4.0.0 — 2026-12-04
+
 ### Upgrading
 
 The last of the old *my-mac-bash-profile* names are gone. Re-run the installer
@@ -29,7 +31,7 @@ rm -rf ~/.my-mac-bash-profile                           # the old install dir
 - Release archives now include `LICENSE`, `COMMIT` (the release commit) and `dependencies.tsv` (the external commands each helper uses and what happens without them). The release notes name the commit, and every release file gets a signed GitHub build-provenance attestation.
 - ShellMate is now licensed under GPL-3.0-or-later (`LICENSE`).
 - Downstream packaging guarantees (release files, tarball layout, read-only install root) are documented in `docs/v2.0/compatibility_contract.md`.
-- Tests: `SHELLMATE_ROOT=<dir> make test` runs the suite against an installed copy; new `tests/packaged.sh` covers a read-only, renamed, system-sourced copy.
+- Tests: `SHELLMATE_ROOT=<dir> make test` runs the suite against an installed copy; new `tests/packaged.sh` covers a read-only, renamed, system-sourced copy, and `tests/upgrade.sh` covers upgrade from the old layout, re-install, rollback and uninstall in a HOME with spaces.
 - Modules that are only sourced are no longer executable; `.bash_profile` has no shebang (it is only sourced).
 
 ## 3.1.1 — 2026-11-17

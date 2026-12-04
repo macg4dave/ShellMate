@@ -248,6 +248,8 @@ The container tests run a **real install in a disposable HOME** and check that a
 
 ## License
 
+Copyright © macg4dave and the ShellMate contributors.
+
 ShellMate is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
 
 ---
