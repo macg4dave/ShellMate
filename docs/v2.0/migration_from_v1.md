@@ -45,7 +45,7 @@ Both accept either bare names or filenames (e.g., `netinfo` or `netinfo.sh`).
 Two optional override files are sourced **last** if present:
 
 1. `<repo>/profile.d/local.sh` (recommended; typically git-ignored)
-2. `${XDG_CONFIG_HOME:-~/.config}/my-mac-bash-profile/local.sh`
+2. `${XDG_CONFIG_HOME:-~/.config}/shellmate/local.sh`
 
 This is the preferred v2 method for per-machine tweaks.
 
@@ -55,7 +55,7 @@ This is the preferred v2 method for per-machine tweaks.
 
 - `--dry-run` (prints changes without writing)
 - safe backups by default
-- install into `~/.my-mac-bash-profile` (copy) or `--link-repo` (symlink to checkout)
+- install into `~/.shellmate` (copy) or `--link-repo` (symlink to checkout)
 - asks before installing recommended tools with the system package manager (since 3.1; `--bootstrap auto` installs without asking, `--bootstrap none` skips it)
 
 ## Upgrade steps

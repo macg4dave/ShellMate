@@ -6,6 +6,32 @@ This repo is a portable Bash login profile (macOS + Linux) with helper functions
 
 ## Unreleased
 
+### Upgrading
+
+The last of the old *my-mac-bash-profile* names are gone. Re-run the installer
+(or the one-line install): it installs into `~/.shellmate` and re-points
+`~/.bash_profile` there without asking, keeping a backup. Then, if you had them,
+move your own files across. There is no fallback to the old locations:
+
+```bash
+mv ~/.config/my-mac-bash-profile ~/.config/shellmate   # local.sh, motd message
+rm -rf ~/.local/state/my-mac-bash-profile ~/.cache/my-mac-bash-profile
+rm -rf ~/.my-mac-bash-profile                           # the old install dir
+```
+
+### Changes
+
+- Renamed: install dir `~/.shellmate` (was `~/.my-mac-bash-profile`); config, state and cache under `…/shellmate/`; `shellmate_doctor` / `shellmate-doctor` (was `mm_bash_profile_doctor`). The `~/.bashrc` block now uses `shellmate` markers; an existing old block is kept and not duplicated.
+- `SHELLMATE=0` skips ShellMate completely for one shell (`SHELLMATE=0 bash -l`). `BASH_PROFILE_SAFE_MODE=1` still loads the core.
+- `PS1` is no longer set or exported in non-interactive shells (e.g. `bash -lc …`), where it leaked into child processes and made scripts think they were interactive. Interactive shells are unchanged. `BASH_PROFILE_EXPORT_PS1=0` sets it without exporting; `=1` brings back the old export-everywhere behaviour.
+- Distribution packages: a packaged copy can ship a one-line `PACKAGED` file (how the system updates it). `shellmate_doctor` shows it along with the real install root, and the installer mentions the system copy and that your personal install takes precedence. A packaged copy does nothing if another copy already loaded in the shell; sourcing the same copy again still reloads it.
+- The installer replaces a `~/.bash_profile` link to another ShellMate copy without asking (still backed up).
+- Release archives now include `LICENSE`, `COMMIT` (the release commit) and `dependencies.tsv` (the external commands each helper uses and what happens without them). The release notes name the commit, and every release file gets a signed GitHub build-provenance attestation.
+- ShellMate is now licensed under GPL-3.0-or-later (`LICENSE`).
+- Downstream packaging guarantees (release files, tarball layout, read-only install root) are documented in `docs/v2.0/compatibility_contract.md`.
+- Tests: `SHELLMATE_ROOT=<dir> make test` runs the suite against an installed copy; new `tests/packaged.sh` covers a read-only, renamed, system-sourced copy.
+- Modules that are only sourced are no longer executable; `.bash_profile` has no shebang (it is only sourced).
+
 ## 3.1.1 — 2026-11-17
 
 - WSL: folders on Windows drives (`/mnt/c`, …) are now bright yellow on black in `ls`, so you can tell at a glance you're on a Windows drive; change it with `BASH_PROFILE_WSL_DIR_COLOR`. This also fixes folders still showing blue on green in terminals that start Bash as a non-login shell, where `~/.bashrc` set the system colours first.

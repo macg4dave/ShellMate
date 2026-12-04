@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-repo_root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=_root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_root.sh"
 
 tmp_home="$(mktemp -d)"
 cleanup() {
@@ -18,7 +19,7 @@ mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 
 export NETINFO_EXTERNAL_IP=0
 
-ln -sf "$repo_root/.bash_profile" "$HOME/.bash_profile"
+ln -sf "$sm_profile" "$HOME/.bash_profile"
 
 missing_outdir="$tmp_home/missing-deps-output"
 mkdir -p "$missing_outdir"

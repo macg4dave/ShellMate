@@ -26,7 +26,7 @@ When `.bash_profile` is sourced:
 1. The profile loads modules from `profile.d/`.
 2. Local override files are sourced **last**, in this order:
    1. `<repo>/profile.d/local.sh`
-   2. `${XDG_CONFIG_HOME:-~/.config}/my-mac-bash-profile/local.sh`
+   2. `${XDG_CONFIG_HOME:-~/.config}/shellmate/local.sh`
 
 Later sources win (they can override aliases/functions/vars).
 
@@ -49,6 +49,8 @@ Two environment variables control module loading:
 - `BASH_PROFILE_MODULES_ENABLE` (allowlist)
 - `BASH_PROFILE_MODULES_DISABLE` (denylist)
 - `BASH_PROFILE_SAFE_MODE=1` (recovery: load no modules and no local overrides)
+- `SHELLMATE=0` (skip ShellMate completely for this shell; also honoured by distribution packages)
+- `BASH_PROFILE_SET_PS1=0` (leave `PS1` alone) and `BASH_PROFILE_EXPORT_PS1` (`0`: set `PS1` without exporting it; `1`: export it in non-interactive shells too; default: set and export it in interactive shells only)
 - `BASH_PROFILE_MOTD=0` (no login message) and `BASH_PROFILE_MOTD_TIMES` (how many shells show the welcome; default 3). `motd --off` / `--on` does the same persistently.
 
 Rules:
@@ -87,6 +89,6 @@ v2 does not require a formal metadata registry. Instead, modules follow simple c
 
 Run:
 
-- `mm_bash_profile_doctor` (or `mm-bash-profile-doctor`)
+- `shellmate_doctor` (or `shellmate-doctor`)
 
-This prints effective env-var configuration, helper availability, and whether override files are present.
+This prints the real install root, effective env-var configuration, helper availability, whether override files are present, and any packaged (system) copy with its `PACKAGED` note.

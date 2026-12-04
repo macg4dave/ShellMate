@@ -1,11 +1,20 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 
 #------------------------------------------------------------------------------
 # Bash login profile (portable: macOS + Linux)
 #
-# This file is typically symlinked to ~/.bash_profile.
+# This file is typically symlinked to ~/.bash_profile. It is only ever sourced,
+# never run, and may be installed under another name (e.g. shellmate.bash) in a
+# read-only directory: everything is found relative to this file.
 # It sources optional modules from ./profile.d/.
 #------------------------------------------------------------------------------
+
+# SHELLMATE=0 skips ShellMate entirely for this shell, e.g. `SHELLMATE=0 bash -l`.
+# (BASH_PROFILE_SAFE_MODE=1, below, is gentler: it still loads the core.)
+if [[ "${SHELLMATE:-1}" == "0" ]]; then
+	# shellcheck disable=SC2317  # exit only runs if executed instead of sourced
+	return 0 2>/dev/null || exit 0
+fi
 
 # Resolve this file's directory even when ~/.bash_profile is a symlink.
 __bp_source="${BASH_SOURCE[0]}"
@@ -16,6 +25,24 @@ while [[ -L "$__bp_source" ]]; do
 	__bp_source="$__bp_link"
 done
 __bp_root="$(cd -P -- "$(dirname "$__bp_source")" && pwd)"
+
+# A packaged (system-wide) copy has a PACKAGED file next to VERSION, written by
+# the distribution. Export its location so the installer and
+# shellmate_doctor can tell the user about it.
+if [[ -f "$__bp_root/PACKAGED" ]]; then
+	export SHELLMATE_PACKAGED_ROOT="$__bp_root"
+fi
+
+# Double-load guard. __SHELLMATE_LOADED (never exported) holds the root of the
+# copy that loaded in this shell. Sourcing the same copy again reloads it, as
+# always. A packaged copy does nothing if another copy already loaded, so a
+# personal install wins whichever order they're sourced in.
+# To load the packaged copy anyway: unset __SHELLMATE_LOADED
+if [[ -n "${__SHELLMATE_LOADED:-}" && "$__SHELLMATE_LOADED" != "$__bp_root" && -f "$__bp_root/PACKAGED" ]]; then
+	unset __bp_source __bp_dir __bp_link __bp_root
+	# shellcheck disable=SC2317  # exit only runs if executed instead of sourced
+	return 0 2>/dev/null || exit 0
+fi
 
 __bp_profile_d="$__bp_root/profile.d"
 
@@ -38,7 +65,7 @@ export BASH_SILENCE_DEPRECATION_WARNING=1
 #
 # Local overrides are sourced last (if present):
 #   1) <repo>/profile.d/local.sh                (recommended; gitignored)
-#   2) ${XDG_CONFIG_HOME:-~/.config}/my-mac-bash-profile/local.sh
+#   2) ${XDG_CONFIG_HOME:-~/.config}/shellmate/local.sh
 #------------------------------------------------------------------------------
 
 __bp_modules_enable="${BASH_PROFILE_MODULES_ENABLE:-}"
@@ -209,8 +236,24 @@ fi
 # Common PATH exports and hygiene.
 #------------------------------------------------------------------------------
 
+# The prompt is only set in interactive shells: an exported PS1 in a
+# non-interactive (e.g. `bash -lc ...`) shell would leak into child processes
+# and make scripts think they are interactive.
+#   BASH_PROFILE_EXPORT_PS1=0   set PS1 but don't export it
+#   BASH_PROFILE_EXPORT_PS1=1   export it in every shell, interactive or not (old behaviour)
 if [[ "${BASH_PROFILE_SET_PS1:-1}" != "0" ]]; then
-	export PS1="\[\e[36;40m\]\u\[\e[m\]\[\e[35m\]@\[\e[m\][\[\e[33m\]\h\[\e[m\]]\[\e[36m\]\w\[\e[m\]: "
+	__bp_ps1="\[\e[36;40m\]\u\[\e[m\]\[\e[35m\]@\[\e[m\][\[\e[33m\]\h\[\e[m\]]\[\e[36m\]\w\[\e[m\]: "
+	if [[ "${BASH_PROFILE_EXPORT_PS1:-}" == "1" ]]; then
+		export PS1="$__bp_ps1"
+	elif [[ $- == *i* ]]; then
+		if [[ "${BASH_PROFILE_EXPORT_PS1:-}" == "0" ]]; then
+			PS1="$__bp_ps1"
+			export -n PS1
+		else
+			export PS1="$__bp_ps1"
+		fi
+	fi
+	unset __bp_ps1
 fi
 
 # macOS color env is harmless elsewhere, but only set when on macOS.
@@ -293,7 +336,7 @@ elif [[ -d "$__bp_profile_d" ]]; then
 		source "$__bp_profile_d/local.sh"
 		__bp_guard_off
 	fi
-	__bp_xdg_local="${XDG_CONFIG_HOME:-$HOME/.config}/my-mac-bash-profile/local.sh"
+	__bp_xdg_local="${XDG_CONFIG_HOME:-$HOME/.config}/shellmate/local.sh"
 	if [[ -r "$__bp_xdg_local" ]]; then
 		__bp_guard_on "$__bp_xdg_local"
 		# shellcheck source=/dev/null
@@ -309,6 +352,10 @@ elif [[ -d "$__bp_profile_d" ]]; then
 	fi
 	unset __bp_nullglob_was_set
 fi
+
+# Mark this copy as loaded in this shell only (see the double-load guard above).
+__SHELLMATE_LOADED="$__bp_root"
+export -n __SHELLMATE_LOADED
 
 unset __bp_source __bp_dir __bp_link __bp_root __bp_profile_d __bp_f __bp_modules_enable __bp_modules_disable
 unset -f __bp_list_contains_any __bp_should_source_module __bp_is_interactive __bp_warn \

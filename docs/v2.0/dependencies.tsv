@@ -1,0 +1,62 @@
+# ShellMate external commands, per helper. Tab-separated; lines starting with # are comments.
+# Nothing here is needed to load ShellMate: commands are only run when a helper is called.
+# Bash itself, and POSIX tools every system has (awk, sed, grep, cat, tr, sort, head, uname, mkdir), are not listed.
+#
+# helper: the helper that runs the command
+# command: the command name looked up in PATH
+# os: linux, macos or any
+# need: optional = the helper works without it; feature = the named feature fails with a clear message without it
+# without: what happens when the command is missing
+helper	command	os	need	without
+sysinfo	ip	linux	optional	default interface read from /proc/net/route, else the first one in /proc/net/dev
+sysinfo	free	linux	optional	used only when /proc/meminfo is unreadable; then RAM shows N/A
+sysinfo	df	any	optional	volume fields show N/A
+sysinfo	uptime	any	optional	uptime from /proc/uptime, load from /proc/loadavg or sysctl; else N/A
+sysinfo	numfmt	any	optional	built-in awk formatter gives the same output
+sysinfo	tput	any	optional	no colour or box layout
+sysinfo	fold	any	optional	long values are not wrapped
+sysinfo	sw_vers	macos	optional	OS version shows N/A
+sysinfo	sysctl	macos	optional	uptime, load and RAM show N/A
+sysinfo	vm_stat	macos	optional	RAM used/free show N/A
+sysinfo	top	macos	optional	CPU usage shows N/A
+sysinfo	netstat	macos	optional	network counters show N/A
+sysinfo	route	macos	optional	network counters use en0
+sysinfo	diskutil	macos	optional	boot volume name and sizes show N/A
+netinfo	hostname	any	optional	falls back to uname -n, then /etc/hostname
+netinfo	ip	linux	optional	default interface, gateway, local IP and VPN interfaces show N/A
+netinfo	route	macos	optional	default interface and gateway show N/A
+netinfo	ipconfig	macos	optional	local IP shows N/A
+netinfo	ifconfig	macos	optional	VPN interfaces show N/A
+netinfo	curl	any	optional	falls back to wget; with neither, external IP fields show N/A
+netinfo	wget	any	optional	used only when curl is missing
+netinfo	python3	any	optional	falls back to python; with neither, external IP fields show N/A
+netinfo	dig	any	optional	falls back to host, then nslookup, then python; else external hostname shows N/A
+netinfo	host	any	optional	see dig
+netinfo	nslookup	any	optional	see dig
+netinfo	tput	any	optional	no colour or box layout
+netinfo	fold	any	optional	long values are not wrapped
+extract	tar	any	feature	tar archives cannot be extracted
+extract	unzip	any	feature	.zip cannot be extracted
+extract	7z	any	feature	.7z cannot be extracted
+extract	unrar	any	feature	.rar cannot be extracted
+extract	gunzip	any	feature	.gz cannot be extracted
+extract	bunzip2	any	feature	.bz2 cannot be extracted
+extract	xz	any	feature	.xz and .lzma cannot be extracted
+extract	uncompress	any	optional	.Z uses gzip instead; with neither, .Z cannot be extracted
+extract	gzip	any	optional	see uncompress
+flushdns	resolvectl	linux	optional	falls back to systemd-resolve; with neither, flushdns exits 1 unless --restart is given
+flushdns	systemd-resolve	linux	optional	see resolvectl
+flushdns	systemctl	linux	optional	--restart cannot restart cache services
+flushdns	nscd	linux	optional	--restart does not invalidate the nscd hosts cache
+flushdns	sudo	any	feature	cannot flush when not already root
+flushdns	pgrep	linux	optional	--status falls back to ps
+flushdns	ps	linux	optional	--status prints "ps not found"
+flushdns	dscacheutil	macos	optional	directory-service cache not flushed
+flushdns	killall	macos	optional	mDNSResponder not restarted
+jd	wget	any	feature	jd prints "wget not found" and exits 1
+jdir	wget	any	feature	jdir prints "wget not found" and exits 1
+motd	tput	any	optional	terminal width from $COLUMNS, else 80
+motd	nano	any	optional	motd --edit uses $VISUAL, $EDITOR, nano, then vi
+motd	vi	any	optional	see nano; with no editor, motd --edit exits 1
+cdf	osascript	macos	feature	cdf cannot ask Finder for its folder
+gosu	osascript	macos	feature	gosu cannot prompt for the password

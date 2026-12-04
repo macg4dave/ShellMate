@@ -11,7 +11,7 @@ if ! declare -F has_cmd >/dev/null 2>&1; then
 fi
 
 _netinfo_cache_dir() {
-    echo "${XDG_CACHE_HOME:-$HOME/.cache}/my-mac-bash-profile"
+    echo "${XDG_CACHE_HOME:-$HOME/.cache}/shellmate"
 }
 
 _netinfo_local_hostname() {

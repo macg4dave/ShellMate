@@ -19,7 +19,7 @@ Priorities, in order: **never break the user's shell → portable → fast start
 | `profile.d/*.sh` | One module per feature. `10-common.sh` = shared helpers (`has_cmd`, `path_prepend`); `osx.sh` / `linux.sh` are OS-gated. |
 | `scripts/install.sh` | Conservative installer (copy or `--link-repo`, backups, `--dry-run`, `--yes`). |
 | `scripts/bootstrap-*.sh` | Optional dependency installers; must support `--dry-run`. |
-| `tests/*.sh` | Plain-bash tests run by `make test`. All use a throwaway `$HOME`. |
+| `tests/*.sh` | Plain-bash tests run by `make test`. All use a throwaway `$HOME` and source `tests/_root.sh`, so `SHELLMATE_ROOT=<dir> make test` tests an installed copy: use `$sm_root`/`$sm_profile` for runtime files, `$repo_root` for repo tooling. |
 | `docker/`, `scripts/docker-test.sh` | Disposable Linux test containers (ubuntu, debian, fedora, bash 3.2). |
 | `docs/v2.0/` | Contracts and roadmap — read before changing behavior. |
 
@@ -64,12 +64,18 @@ make docker-test TARGETS="bash32"   # quickest way to catch Bash 4+ syntax
 - Roadmap status markers: ✅ done, ⏳ in progress, 🟡 not started.
 - Small, focused commits. Don't commit or push unless asked.
 
-## Naming note (rename in progress)
+## Naming and downstream packaging
 
-The project was renamed from *My-Mac-Bash-profile* to **ShellMate**. Runtime names
-still use the old identifiers on purpose — `~/.my-mac-bash-profile`,
-`~/.config/my-mac-bash-profile/`, `mm_bash_profile_doctor`, `__MMBP_*` — because
-they're part of the compatibility contract. Don't rename them ad hoc; ask first.
+The project was renamed from *My-Mac-Bash-profile* to **ShellMate**, and the old
+runtime names are gone: `~/.shellmate`, `~/.config/shellmate/` (and the state/cache
+equivalents), `shellmate_doctor`, `__SHELLMATE_*`. These names, the `BASH_PROFILE_*`
+and `SHELLMATE*` variables, and the release tarball layout are part of the
+compatibility contract. Don't rename them ad hoc; ask first.
+
+Distributions package ShellMate read-only (see "Downstream packaging" in
+`docs/v2.0/compatibility_contract.md`). Never write into the install root, keep
+`.bash_profile` working under any file name, and add no distribution-specific code.
+A helper that starts using a new external command ⇒ update `docs/v2.0/dependencies.tsv`.
 
 ## When unsure
 

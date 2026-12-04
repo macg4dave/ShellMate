@@ -17,7 +17,9 @@ This document defines what “compatible” means for this repo: what we support
 - **Sourcing safety**: `source ~/.bash_profile` must not error, prompt, or hang.
 - **Install paths**:
   - symlink install: `<repo>/.bash_profile` → `~/.bash_profile`
-  - installer deploy: `scripts/install.sh` installs into `~/.my-mac-bash-profile` and links `~/.bash_profile`
+  - installer deploy: `scripts/install.sh` installs into `~/.shellmate` and links `~/.bash_profile`
+  - packaged: a distribution installs the release files read-only and sources the entry file from a system file (see [Downstream packaging](#downstream-packaging))
+- **Per-user state**: `${XDG_CONFIG_HOME:-~/.config}/shellmate/`, `${XDG_STATE_HOME:-~/.local/state}/shellmate/`, `${XDG_CACHE_HOME:-~/.cache}/shellmate/`
 
 ### Best-effort (should work, but not guaranteed)
 
@@ -124,6 +126,85 @@ Not required for sourcing; only affects helper richness.
 - `curl` is usually installed; `wget` may or may not be.
 - `p7zip` provides `7z` support; `unrar` availability depends on enabled repos.
 
+## Downstream packaging
+
+Distributions may package ShellMate (for example as a Debian package that installs
+into `/usr/share/shellmate` and loads it for every user's interactive Bash). They
+don't use `scripts/install.sh` or the online installer. ShellMate itself stays a
+per-user profile: there is no distribution-specific code upstream. This section
+lists what packagers can rely on; changing any of it is a breaking change.
+
+### Releases
+
+- A stable release is a GitHub release tagged `vX.Y.Z` that is neither a draft nor a
+  pre-release. Tags are never moved or re-tagged after publishing.
+- Each release has the assets `shellmate-X.Y.Z.tar.gz` and `SHA256SUMS` (in
+  `sha256sum` format: `<hash>  <file name>`). It also has `shellmate-X.Y.Z.zip` and `shellmate-install.sh`.
+- Releases after 3.1.1 also have a signed GitHub build-provenance attestation for
+  each asset (`gh attestation verify shellmate-X.Y.Z.tar.gz --repo macg4dave/ShellMate`),
+  and their notes end with the commit they were built from.
+
+### Tarball layout
+
+- One top-level directory, `shellmate-X.Y.Z/`, holding only plain files and
+  directories (no symlinks, devices or other special files).
+- It contains at least:
+  - `.bash_profile`: the entry file (only ever sourced; has no shebang)
+  - `VERSION`: `X.Y.Z`, matching the tag
+  - `profile.d/*.sh`, including `profile.d/10-common.sh`
+  - `CHANGELOG.md`, `LICENSE` (GPL-3.0-or-later)
+  - `COMMIT`: the full 40-character commit hash of the release
+  - `dependencies.tsv`: the external commands each helper uses, whether it's optional,
+    and what happens without it, for choosing `Recommends`/`Suggests`.
+- `profile.d/sysinfo.sh`, `netinfo.sh`, `flushdns.sh` and `jdir.sh` keep their
+  `#!/usr/bin/env bash` line because they can also be run directly
+  (`bash profile.d/netinfo.sh --kv`); install them executable, or ignore the lint.
+  The other modules are only sourced and have no shebang.
+- `tests/release.sh` checks this layout on every `make test` where `zip`/`curl` are available.
+
+### Running from a packaged copy
+
+- `.bash_profile` finds its root from `BASH_SOURCE`, so it keeps working when
+  installed under another name (e.g. `shellmate.bash`), in a read-only directory, and
+  sourced from a system file instead of `~/.bash_profile`.
+- Nothing ever writes into the install root: per-user files go only under the XDG
+  directories above. `tests/packaged.sh` checks this with a `chmod -R a-w` copy.
+- **`PACKAGED`** (optional, shipped by the distribution next to `VERSION`): one line
+  saying how the system updates it, e.g. `ExampleOS (apt): sudo apt upgrade shellmate`.
+  When it exists:
+  - the loader exports `SHELLMATE_PACKAGED_ROOT=<root>`;
+  - `shellmate_doctor` prints it (`install_root=`, `packaged=`, `system_copy=`);
+  - `scripts/install.sh` (and so the online installer) says a system copy exists and
+    that a personal install will take precedence. It still installs, only inside `$HOME`.
+- **Double-load guard**: after loading, the loader sets `__SHELLMATE_LOADED=<root>`
+  (never exported, so new shells start fresh). A packaged copy does nothing if another
+  copy already loaded in the shell; a personal copy loaded after a packaged one takes
+  over. Sourcing the same copy again reloads it, as before. To load the packaged copy
+  anyway, `unset __SHELLMATE_LOADED` first.
+- **Detecting a personal install**: the installer links `~/.bash_profile` to a
+  directory containing `profile.d/10-common.sh` (`~/.shellmate`, or a checkout). This
+  layout is stable, so a system hook can check it and skip loading.
+- **Per-shell switches**:
+  - `SHELLMATE=0` skips ShellMate completely (any other value, or unset, loads it).
+  - `BASH_PROFILE_SAFE_MODE=1` still loads the core but no modules or local overrides.
+- **Non-interactive shells**: the loader doesn't set or export `PS1`. Interactive
+  shells still export it by default; `BASH_PROFILE_EXPORT_PS1=0` sets it without
+  exporting, and `BASH_PROFILE_EXPORT_PS1=1` exports it everywhere (the old behaviour).
+
+### Testing a packaged copy
+
+The test suite can run against an installed copy instead of the checkout. Use a
+source checkout (or GitHub's source archive) at the release's `COMMIT`:
+
+```bash
+SHELLMATE_ROOT=/usr/share/shellmate \
+SHELLMATE_PROFILE=/usr/share/shellmate/shellmate.bash \
+  make test
+```
+
+`SHELLMATE_PROFILE` defaults to `$SHELLMATE_ROOT/.bash_profile`. Installer and
+release tests still use the checkout.
+
 ## What counts as a breaking change
 
 Any of the following is a breaking change:
@@ -142,5 +223,6 @@ This repo’s compatibility baseline is enforced by:
 - `make test` (smoke + perf + guard scripts that source the profile in a temp HOME)
 - `tests/perf-startup.sh`, which measures `source ~/.bash_profile` and fails if the Linux baseline exceeds the 0.9 s budget.
 - `tests/safe-source.sh`, which stubs dangerous commands and confirms sourcing the profile leaves only the documented XDG/cached files behind.
+- `tests/packaged.sh`, which loads a read-only copy under another file name from a system file and checks the `PACKAGED` note, the double-load guard, `SHELLMATE=0`, `PS1` export rules and the installer's packaged-copy note.
 - `tests/missing-deps.sh`, which hides optional utilities via a `command` shim and checks that `netinfo`/`sysinfo` still exit cleanly while emitting `N/A` for the blocked fields.
 - `make docker-test` (Ubuntu, Debian, Fedora, Bash 3.2) plus a manual check on a real Mac

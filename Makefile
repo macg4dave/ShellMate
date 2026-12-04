@@ -28,6 +28,7 @@ test:
 	@bash tests/helper_contract.sh
 	@bash tests/regressions.sh
 	@bash tests/release.sh
+	@bash tests/packaged.sh
 	@bash tests/release-hygiene.sh
 
 # Run the suite in disposable Linux containers (ubuntu, debian, fedora, bash 3.2).

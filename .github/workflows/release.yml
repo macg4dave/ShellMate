@@ -2,13 +2,17 @@ name: Release
 
 # Push a tag like v3.0.0 (matching the VERSION file and a CHANGELOG section)
 # to build and publish a GitHub release with the tarball, zip, online
-# installer and SHA256SUMS.
+# installer and SHA256SUMS. Each file gets a signed build-provenance
+# attestation; verify one with:
+#   gh attestation verify shellmate-X.Y.Z.tar.gz --repo macg4dave/ShellMate
 on:
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
+  id-token: write       # sign the attestations (Sigstore, keyless)
+  attestations: write   # store them with the repository
 
 jobs:
   release:
@@ -19,6 +23,15 @@ jobs:
 
       - name: Build release files
         run: scripts/release.sh "$GITHUB_REF_NAME" dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/shellmate-*.tar.gz
+            dist/shellmate-*.zip
+            dist/shellmate-install.sh
+            dist/SHA256SUMS
 
       - name: Publish GitHub release
         env:

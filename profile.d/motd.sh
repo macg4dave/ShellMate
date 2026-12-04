@@ -16,11 +16,11 @@
 
 # Keep these two paths in sync with _motd_autoshow (which inlines them).
 _motd_config_file() {
-    printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/my-mac-bash-profile/motd"
+    printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/shellmate/motd"
 }
 
 _motd_state_dir() {
-    printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/my-mac-bash-profile"
+    printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/shellmate"
 }
 
 _motd_times() {
@@ -377,8 +377,8 @@ Options:
   --on         Show it again (also restarts the welcome count).
 
 Files:
-  ~/.config/my-mac-bash-profile/motd        your message (plain text)
-  ~/.local/state/my-mac-bash-profile/       on/off + welcome counter
+  ~/.config/shellmate/motd     your message (plain text)
+  ~/.local/state/shellmate/    on/off + welcome counter
 
 Environment:
   BASH_PROFILE_MOTD=0          never show at login (same as --off)
@@ -468,12 +468,12 @@ _motd_autoshow() {
     [[ $- == *i* ]] || return 0
     [[ "${BASH_PROFILE_MOTD:-1}" != "0" ]] || return 0
     # Nested shells inherit this, so `bash` inside a session stays quiet.
-    [[ -z "${__MMBP_MOTD_SHOWN:-}" ]] || return 0
-    export __MMBP_MOTD_SHOWN=1
+    [[ -z "${__SHELLMATE_MOTD_SHOWN:-}" ]] || return 0
+    export __SHELLMATE_MOTD_SHOWN=1
 
     # Inline paths (no $(...)): this runs at every shell start.
-    local config_file="${XDG_CONFIG_HOME:-$HOME/.config}/my-mac-bash-profile/motd"
-    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/my-mac-bash-profile"
+    local config_file="${XDG_CONFIG_HOME:-$HOME/.config}/shellmate/motd"
+    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/shellmate"
     [[ ! -e "$state_dir/motd_off" ]] || return 0
 
     if _motd_read_message "$config_file"; then

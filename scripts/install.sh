@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ShellMate installer.
-# - Copies the runtime files into an install dir (default: ~/.my-mac-bash-profile)
+# - Copies the runtime files into an install dir (default: ~/.shellmate)
 #   and links ~/.bash_profile to it (or links straight to the checkout with --link-repo).
 # - Backs up anything it replaces (unless --no-backup). Safe to re-run.
 # - On Linux, makes ~/.bashrc load ~/.bash_profile for non-login terminals.
@@ -18,7 +18,7 @@ Install ShellMate for the current user. Safe to re-run: anything it replaces is 
 
 Options:
   --repo <path>          Where the ShellMate files are (default: this script's checkout)
-  --install-dir <path>   Copy ShellMate here and link to it (default: ~/.my-mac-bash-profile)
+  --install-dir <path>   Copy ShellMate here and link to it (default: ~/.shellmate)
   --link-repo            Link straight to the checkout instead of copying it
   --target <path>        Profile to link (default: ~/.bash_profile)
   --dry-run, -n          Show what would change, without changing anything
@@ -163,6 +163,26 @@ is_same_symlink() {
   [[ "$actual" == "$expected" ]]
 }
 
+is_shellmate_link() {
+  # Usage: is_shellmate_link <path>
+  # True when <path> is a symlink to a ShellMate profile (its directory has
+  # profile.d/10-common.sh).
+  local link="$1" dest
+  [[ -L "$link" ]] || return 1
+  dest="$(readlink "$link" 2>/dev/null)" || return 1
+  [[ "$dest" == /* ]] || dest="$(dirname "$link")/$dest"
+  [[ -f "$(dirname "$dest")/profile.d/10-common.sh" ]]
+}
+
+packaged_note() {
+  # Usage: packaged_note <root>
+  # First line of <root>/PACKAGED, cleaned of control characters and capped.
+  local line=""
+  IFS= read -r line 2>/dev/null < "$1/PACKAGED" || true
+  line="${line//[[:cntrl:]]/}"
+  printf '%s' "${line:0:200}"
+}
+
 abs_path() {
   # Resolve an absolute path without relying on GNU readlink -f.
   # Works for directories and existing files.
@@ -275,7 +295,11 @@ link_profile() {
     local question
     question="$(pretty "$target") already exists. Replace it?"
     [[ "$backup" -eq 0 ]] || question="$question (a backup is kept)"
-    if ! confirm "$question" n; then
+    # A link to another ShellMate copy (e.g. an older install dir) is ours to
+    # replace without asking; it is still backed up.
+    if is_shellmate_link "$target"; then
+      :
+    elif ! confirm "$question" n; then
       if [[ ! -t 0 ]]; then
         fail "$(pretty "$target") already exists. Re-run with --yes to replace it (a backup is kept)."
       fi
@@ -304,12 +328,14 @@ ensure_bashrc_sources_bash_profile() {
   # ~/.bash_profile (guarded to avoid recursion if users later source ~/.bashrc
   # from ~/.bash_profile).
   local bashrc="${HOME}/.bashrc"
-  local begin_marker="# >>> my-mac-bash-profile (source .bash_profile for non-login shells) >>>"
-  local end_marker="# <<< my-mac-bash-profile <<<"
+  local begin_marker="# >>> shellmate (source .bash_profile for non-login shells) >>>"
+  local end_marker="# <<< shellmate <<<"
+  # The same block as written by installers before the rename; it still works.
+  local old_marker="# >>> my-mac-bash-profile (source .bash_profile for non-login shells) >>>"
 
   [[ -n "${HOME:-}" ]] || return 0
 
-  if [[ -f "$bashrc" ]] && grep -qF "$begin_marker" "$bashrc" 2>/dev/null; then
+  if [[ -f "$bashrc" ]] && grep -qF -e "$begin_marker" -e "$old_marker" "$bashrc" 2>/dev/null; then
     return 0
   fi
 
@@ -319,8 +345,8 @@ ensure_bashrc_sources_bash_profile() {
       printf '%s\n' "$begin_marker"
       printf '%s\n' "# If this terminal starts Bash as a non-login shell (common on Fedora),"
       printf '%s\n' "# load the login profile too."
-      printf '%s\n' "if [[ \$- == *i* ]] && [[ -z \"\${__MMBP_BASHRC_SOURCED_PROFILE:-}\" ]] && [[ -f \"\$HOME/.bash_profile\" ]]; then"
-      printf '%s\n' "  __MMBP_BASHRC_SOURCED_PROFILE=1"
+      printf '%s\n' "if [[ \$- == *i* ]] && [[ -z \"\${__SHELLMATE_BASHRC_SOURCED_PROFILE:-}\" ]] && [[ -f \"\$HOME/.bash_profile\" ]]; then"
+      printf '%s\n' "  __SHELLMATE_BASHRC_SOURCED_PROFILE=1"
       printf '%s\n' "  # shellcheck source=/dev/null"
       printf '%s\n' "  source \"\$HOME/.bash_profile\""
       printf '%s\n' "fi"
@@ -335,8 +361,8 @@ ensure_bashrc_sources_bash_profile() {
     cat <<'EOF'
 # If this terminal starts Bash as a non-login shell (common on Fedora),
 # load the login profile too.
-if [[ $- == *i* ]] && [[ -z "${__MMBP_BASHRC_SOURCED_PROFILE:-}" ]] && [[ -f "$HOME/.bash_profile" ]]; then
-  __MMBP_BASHRC_SOURCED_PROFILE=1
+if [[ $- == *i* ]] && [[ -z "${__SHELLMATE_BASHRC_SOURCED_PROFILE:-}" ]] && [[ -f "$HOME/.bash_profile" ]]; then
+  __SHELLMATE_BASHRC_SOURCED_PROFILE=1
   # shellcheck source=/dev/null
   source "$HOME/.bash_profile"
 fi
@@ -550,7 +576,7 @@ fi
 # Default deployment mode: copy runtime files into install_dir and link to that.
 # Use --link-repo to link directly to the checkout instead.
 if [[ "$link_repo" -eq 0 && -z "$install_dir" ]]; then
-  install_dir="$HOME/.my-mac-bash-profile"
+  install_dir="$HOME/.shellmate"
 fi
 
 # ------------------------------------------------------------------------------
@@ -576,6 +602,21 @@ else
   printf '\n    %-12s %s %s(linked to this checkout)%s\n' "Install to" "$(pretty "$repo_root")" "$c_dim" "$c_reset"
 fi
 printf '    %-12s %s\n\n' "Profile" "$(pretty "$target_abs")"
+
+# A system-wide (packaged) copy exports its root when it loads in the shell
+# that runs this installer. It is only mentioned: nothing outside $HOME is touched.
+packaged_root="${SHELLMATE_PACKAGED_ROOT:-}"
+if [[ -n "$packaged_root" && -f "$packaged_root/PACKAGED" && "$packaged_root" != "${install_dir_abs:-$repo_root}" ]]; then
+  managed_by="$(packaged_note "$packaged_root")"
+  printf '  %s%s%s A system copy of ShellMate is installed in %s' "$c_cyan" "$s_warn" "$c_reset" "$(pretty "$packaged_root")"
+  if [[ -n "$managed_by" ]]; then
+    printf ',\n    managed by %s.\n' "$managed_by"
+  else
+    printf '.\n'
+  fi
+  info "A personal install will take precedence for you."
+  printf '\n'
+fi
 
 if [[ -n "$install_dir" ]]; then
   deploy_install_dir "$repo_root" "$install_dir_abs"

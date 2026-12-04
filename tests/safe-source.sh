@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-repo_root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=_root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_root.sh"
 
 tmp_home="$(mktemp -d)"
 before_list="$tmp_home/before.txt"
@@ -42,7 +43,7 @@ EOF
   chmod +x "$stub_bin/$cmd"
 done
 
-ln -sf "$repo_root/.bash_profile" "$HOME/.bash_profile"
+ln -sf "$sm_profile" "$HOME/.bash_profile"
 
 PATH="$stub_bin:$PATH"
 

@@ -144,7 +144,7 @@ motd --off        # disable it
 motd --on         # enable it again
 ```
 
-Your custom message is plain text at `~/.config/my-mac-bash-profile/motd`.
+Your custom message is plain text at `~/.config/shellmate/motd`.
 
 ## Sensible defaults, room to tinker
 
@@ -181,7 +181,7 @@ To remove ShellMate, first check where your login profile points:
 readlink ~/.bash_profile
 ```
 
-**Only if** it points to the ShellMate installation, remove that symlink. Then restore any saved `~/.bash_profile.bak.*` backup you want to keep, remove the ShellMate-managed block between the `my-mac-bash-profile` markers in `~/.bashrc` (Linux), and remove `~/.my-mac-bash-profile` if no longer needed. Avoid deleting a `~/.bash_profile` you have since customised.
+**Only if** it points to the ShellMate installation, remove that symlink. Then restore any saved `~/.bash_profile.bak.*` backup you want to keep, remove the ShellMate-managed block between the `shellmate` markers in `~/.bashrc` (Linux), and remove `~/.shellmate` if no longer needed. Avoid deleting a `~/.bash_profile` you have since customised.
 
 ## Help! My terminal isn't behaving
 
@@ -199,10 +199,16 @@ If that's empty, launch `bash -l`. On Linux, remember that login and non-login B
 BASH_PROFILE_SAFE_MODE=1 bash -l
 ```
 
+That still loads the core (prompt, `ls` alias, PATH). To skip ShellMate **completely** for one shell:
+
+```bash
+SHELLMATE=0 bash -l
+```
+
 **Want to inspect exactly what loaded?**
 
 ```bash
-mm_bash_profile_doctor
+shellmate_doctor
 ```
 
 There is also the nuclear *Bash-only* fallback `bash --noprofile --norc`, which does not read your startup files. A mistaken `exit`, `logout` or `set -e` in a sourced module is guarded so it does not unexpectedly close the user's shell.
@@ -237,6 +243,12 @@ make hooks                         # run lint + tests before each commit
 The container tests run a **real install in a disposable HOME** and check that a new Bash login session can load the helpers. They do **not** run automatically as GitHub test CI on every push; the GitHub workflow currently publishes tagged releases. Check the [release process](docs/v2.0/release_process.md) and [changelog](docs/v1.0/CHANGELOG.md) for details.
 
 **Contributions welcome:** keep changes Bash 3.2-compatible, safe to source and friendly when optional tools are missing. Read [AGENTS.md](AGENTS.md) and the [helper contract](docs/v2.0/helper_contract.md) before adding a command.
+
+**Packaging ShellMate?** What you can rely on (release files, tarball layout, a read-only install root, the `PACKAGED` file, `SHELLMATE=0`) is written down in the [compatibility contract](docs/v2.0/compatibility_contract.md#downstream-packaging). Each release has a `dependencies.tsv` listing the external commands every helper uses.
+
+## License
+
+ShellMate is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
 
 ---
 

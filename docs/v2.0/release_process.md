@@ -24,6 +24,18 @@ Each release is a **git tag** (`vX.Y.Z`) plus a **GitHub Release** with:
 `.github/workflows/release.yml` builds and publishes them when a `v*` tag is pushed.
 No Homebrew formula/cask is published.
 
+The archives also hold `LICENSE`, `COMMIT` (the release commit's full hash) and
+`dependencies.tsv` (from `docs/v2.0/dependencies.tsv`). The release notes end with
+the commit hash, and the workflow attaches a signed build-provenance attestation to
+every asset (`gh attestation verify <file> --repo macg4dave/ShellMate`).
+
+Distributions package these files directly. The tarball layout and the rules below
+are part of the [compatibility contract](compatibility_contract.md#downstream-packaging):
+
+- Only publish full releases: never mark a stable release as a draft or pre-release.
+- Never delete, move or re-tag a published tag. If a release is broken, fix it with a new patch version.
+- A helper that starts using a new external command ⇒ add it to `docs/v2.0/dependencies.tsv`.
+
 ## Preconditions
 
 From a clean checkout of the default branch:

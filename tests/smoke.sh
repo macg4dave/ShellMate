@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-repo_root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=_root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_root.sh"
 
 # Run everything with a fake HOME so sourcing the profile cannot touch the
 # real user's dotfiles or caches.
@@ -23,14 +24,14 @@ mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 export NETINFO_EXTERNAL_IP=0
 
 # Syntax-check all bash entrypoints (fast, no side effects).
-bash -n "$repo_root/.bash_profile"
-for f in "$repo_root"/profile.d/*.sh "$repo_root"/scripts/*.sh "$repo_root"/tests/*.sh; do
+bash -n "$sm_profile"
+for f in "$sm_root"/profile.d/*.sh "$repo_root"/scripts/*.sh "$repo_root"/tests/*.sh; do
   [[ -e "$f" ]] || continue
   bash -n "$f"
 done
 
 # Source the profile via a symlink (matches typical install behavior).
-ln -s "$repo_root/.bash_profile" "$HOME/.bash_profile"
+ln -s "$sm_profile" "$HOME/.bash_profile"
 
 # Source the profile in a non-interactive context.
 # shellcheck source=/dev/null
@@ -60,7 +61,7 @@ echo "$netinfo_kv" | grep -q '^local_ip=' || { echo "netinfo --kv missing local_
 echo "$netinfo_kv" | grep -q '^external_ip=' || { echo "netinfo --kv missing external_ip=" >&2; exit 1; }
 
 # Ensure netinfo works as a standalone script.
-netinfo_script_kv="$(NETINFO_EXTERNAL_IP=0 bash "$repo_root/profile.d/netinfo.sh" --kv)"
+netinfo_script_kv="$(NETINFO_EXTERNAL_IP=0 bash "$sm_root/profile.d/netinfo.sh" --kv)"
 echo "$netinfo_script_kv" | grep -q '^local_hostname=' || { echo "netinfo.sh --kv missing local_hostname=" >&2; exit 1; }
 echo "$netinfo_script_kv" | grep -q '^local_ip=' || { echo "netinfo.sh --kv missing local_ip=" >&2; exit 1; }
 echo "$netinfo_script_kv" | grep -q '^external_ip=' || { echo "netinfo.sh --kv missing external_ip=" >&2; exit 1; }
@@ -89,13 +90,13 @@ echo "$sysinfo_kv" | grep -q '^net_rx=' || { echo "sysinfo --kv missing net_rx="
 echo "$sysinfo_kv" | grep -q '^net_tx=' || { echo "sysinfo --kv missing net_tx=" >&2; exit 1; }
 
 # Ensure sysinfo works as a standalone script.
-sysinfo_script_kv="$(bash "$repo_root/profile.d/sysinfo.sh" --kv)"
+sysinfo_script_kv="$(bash "$sm_root/profile.d/sysinfo.sh" --kv)"
 echo "$sysinfo_script_kv" | grep -q '^os=' || { echo "sysinfo.sh --kv missing os=" >&2; exit 1; }
 echo "$sysinfo_script_kv" | grep -q '^ram_total=' || { echo "sysinfo.sh --kv missing ram_total=" >&2; exit 1; }
 echo "$sysinfo_script_kv" | grep -q '^net_rx=' || { echo "sysinfo.sh --kv missing net_rx=" >&2; exit 1; }
 echo "$sysinfo_script_kv" | grep -q '^net_tx=' || { echo "sysinfo.sh --kv missing net_tx=" >&2; exit 1; }
 
-sysinfo_script_human="$(bash "$repo_root/profile.d/sysinfo.sh" --plain)"
+sysinfo_script_human="$(bash "$sm_root/profile.d/sysinfo.sh" --plain)"
 if [[ -z "${sysinfo_script_human//[[:space:]]/}" ]]; then
   echo "sysinfo.sh --plain produced no output" >&2
   exit 1

@@ -46,8 +46,8 @@ Optional (deploy a copy into your home directory):
 
 Example:
 
-- Install into `~/.my-mac-bash-profile` and link `~/.bash_profile`:
-  - `scripts/install.sh --install-dir "$HOME/.my-mac-bash-profile"`
+- Install into `~/.shellmate` and link `~/.bash_profile`:
+  - `scripts/install.sh --install-dir "$HOME/.shellmate"`
 
 Optional:
 
@@ -115,7 +115,7 @@ Entries may be either the stem (`netinfo`) or filename (`netinfo.sh`).
 To customize without committing changes, add one of these files (they are sourced **last** if present):
 
 1. `<repo>/profile.d/local.sh` (recommended; this repo ignores it via `.gitignore`)
-2. `${XDG_CONFIG_HOME:-~/.config}/my-mac-bash-profile/local.sh`
+2. `${XDG_CONFIG_HOME:-~/.config}/shellmate/local.sh`
 
 ## Included helpers
 

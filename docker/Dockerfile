@@ -20,7 +20,7 @@ FROM docker.io/library/ubuntu:24.04 AS base-ubuntu
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash make shellcheck ca-certificates curl iproute2 procps \
-      unzip xz-utils bzip2 file \
+      unzip zip xz-utils bzip2 file \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -m -s /bin/bash tester
 

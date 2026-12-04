@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-repo_root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=_root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_root.sh"
 
 startup_budget=0.9
 
@@ -22,7 +23,7 @@ mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 # Avoid network calls when measuring startup.
 export NETINFO_EXTERNAL_IP=0
 
-ln -sf "$repo_root/.bash_profile" "$HOME/.bash_profile"
+ln -sf "$sm_profile" "$HOME/.bash_profile"
 
 TIMEFORMAT=%R
 elapsed="$( { time bash -c 'source "$HOME/.bash_profile" >/dev/null 2>&1'; } 2>&1 )"

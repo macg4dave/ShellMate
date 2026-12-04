@@ -14,7 +14,9 @@
 # What it does: downloads the release tarball + SHA256SUMS over HTTPS, checks
 # the checksum, unpacks to a temp dir and runs the bundled scripts/install.sh
 # (which backs up anything it replaces). System packages are only installed if
-# you say yes when the installer asks.
+# you say yes when the installer asks. If your distribution already provides a
+# system copy of ShellMate, the installer says so; the personal install still
+# goes ahead (inside $HOME only) and takes precedence for you.
 
 # Everything lives in main(), called on the last line, so a partially
 # downloaded script can never run half-way.

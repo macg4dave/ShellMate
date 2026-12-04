@@ -4,7 +4,8 @@
 
 set -euo pipefail
 
-repo_root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=_root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_root.sh"
 
 tmp_home="$(mktemp -d)"
 cleanup() {
@@ -25,11 +26,11 @@ fail() {
 }
 
 # shellcheck source=/dev/null
-source "$repo_root/profile.d/10-common.sh"
+source "$sm_root/profile.d/10-common.sh"
 # shellcheck source=/dev/null
-source "$repo_root/profile.d/extract.sh"
+source "$sm_root/profile.d/extract.sh"
 # shellcheck source=/dev/null
-source "$repo_root/profile.d/pathinfo.sh"
+source "$sm_root/profile.d/pathinfo.sh"
 
 work="$tmp_home/work"
 mkdir -p "$work/src/sub"
@@ -114,7 +115,7 @@ lines="$(PATH="/usr/bin:/bin:" pathinfo | wc -l | tr -d '[:space:]')"
 # Only existing dirs may be prepended (this used to run before path helpers existed).
 # shellcheck disable=SC2016  # expanded by the inner shell, on purpose
 loaded_path="$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash --noprofile --norc -c \
-  'source "$1/.bash_profile" >/dev/null 2>&1; printf %s "$PATH"' _ "$repo_root")"
+  'source "$1" >/dev/null 2>&1; printf %s "$PATH"' _ "$sm_profile")"
 IFS=':' read -r -a path_parts <<< "$loaded_path"
 for d in "${path_parts[@]}"; do
   [[ -z "$d" || -d "$d" ]] || fail "profile prepended a non-existent PATH entry: $d"
@@ -124,7 +125,7 @@ done
 
 (
   # shellcheck source=/dev/null
-  source "$repo_root/profile.d/sysinfo.sh"
+  source "$sm_root/profile.d/sysinfo.sh"
   sysinfo --kv >/dev/null
   for name in main find_os human_bytes print_terminal sysinfo_usage mac_get_ram linux_get_cpu; do
     declare -F "$name" >/dev/null && fail "sysinfo leaked function '$name' into the shell"
@@ -170,7 +171,7 @@ X
 
 (
   # shellcheck source=/dev/null
-  source "$repo_root/profile.d/netinfo.sh"
+  source "$sm_root/profile.d/netinfo.sh"
   lip="$(netinfo --kv | sed -n 's/^local_ip=//p')"
   [[ "$lip" == "N/A" || "$lip" != */* ]] || fail "netinfo local_ip includes a /prefix: $lip"
 
@@ -198,7 +199,7 @@ motd_login() {
   # Interactive shell (-i) without a tty; drop bash's job-control noise.
   # shellcheck disable=SC2016  # expanded by the inner shell, on purpose
   env -i HOME="$motd_home" PATH="$PATH" TERM=dumb "$@" \
-    bash --noprofile --norc -i -c 'source "$1/.bash_profile"; eval "${2:-:}"' _ "$repo_root" "${MOTD_CMD:-}" 2>&1 \
+    bash --noprofile --norc -i -c 'source "$1"; eval "${2:-:}"' _ "$sm_profile" "${MOTD_CMD:-}" 2>&1 \
     | grep -vE 'job control|terminal process group' || true
 }
 for n in 1 2 3; do
@@ -206,13 +207,13 @@ for n in 1 2 3; do
 done
 [[ -z "$(motd_login)" ]] || fail "motd welcome still shown after 3 shells"
 # shellcheck disable=SC2016  # expanded by the inner shell, on purpose
-[[ -z "$(env -i HOME="$motd_home/fresh" PATH="$PATH" bash --noprofile --norc -c 'source "$1/.bash_profile"' _ "$repo_root" 2>&1)" ]] \
+[[ -z "$(env -i HOME="$motd_home/fresh" PATH="$PATH" bash --noprofile --norc -c 'source "$1"' _ "$sm_profile" 2>&1)" ]] \
   || fail "motd printed in a non-interactive shell"
 [[ -z "$(motd_login BASH_PROFILE_MOTD=0 HOME="$motd_home/env-off")" ]] || fail "BASH_PROFILE_MOTD=0 did not silence motd"
 
 # `motd --edit` saved untouched: the starter is all # notes, so no message.
 MOTD_CMD='EDITOR=true motd --edit' motd_login >/dev/null
-starter="$motd_home/.config/my-mac-bash-profile/motd"
+starter="$motd_home/.config/shellmate/motd"
 [[ -s "$starter" ]] || fail "motd --edit did not create a starter file"
 grep -q 'motd --off' "$starter" || fail "motd starter file does not explain how to turn it off"
 [[ -z "$(motd_login)" ]] || fail "untouched motd starter file was shown as a message"
@@ -222,8 +223,8 @@ grep -q 'motd --off' "$starter" || fail "motd starter file does not explain how 
 printf '# a note\n\ncustom hello\n# another note\n\n' > "$starter"
 [[ "$(motd_login)" == "custom hello" ]] || fail "motd showed # notes or blank padding"
 
-mkdir -p "$motd_home/.config/my-mac-bash-profile"
-printf 'custom hello' > "$motd_home/.config/my-mac-bash-profile/motd"
+mkdir -p "$motd_home/.config/shellmate"
+printf 'custom hello' > "$motd_home/.config/shellmate/motd"
 [[ "$(motd_login)" == "custom hello" ]] || fail "custom motd not shown at login"
 MOTD_CMD='motd --off' motd_login >/dev/null
 [[ -z "$(motd_login)" ]] || fail "motd --off did not stop the login message"
@@ -235,7 +236,7 @@ MOTD_CMD='motd --on' motd_login >/dev/null
 # when not writing to a terminal.
 (
   # shellcheck source=/dev/null
-  source "$repo_root/profile.d/motd.sh"
+  source "$sm_root/profile.d/motd.sh"
   wide="$(COLUMNS=80 TERM=xterm LC_ALL=C motd)"
   [[ "$wide" != *$'\033'* ]] || fail "motd printed colour codes to a non-terminal"
   [[ "$(printf '%s\n' "$wide" | sed -n 2p)" == "| Welcome to ShellMate "* ]] || fail "motd title is not left-aligned"
@@ -252,12 +253,12 @@ MOTD_CMD='motd --on' motd_login >/dev/null
 # --- load guard: a bad local override must not close the terminal ---------------
 
 guard_home="$tmp_home/guard-home"
-mkdir -p "$guard_home/.config/my-mac-bash-profile"
-guard_local="$guard_home/.config/my-mac-bash-profile/local.sh"
+mkdir -p "$guard_home/.config/shellmate"
+guard_local="$guard_home/.config/shellmate/local.sh"
 guard_login() {
   # shellcheck disable=SC2016  # expanded by the inner shell, on purpose
   env -i HOME="$guard_home" PATH="$PATH" TERM=dumb BASH_PROFILE_MOTD=0 "$@" \
-    bash --noprofile --norc -i -c 'source "$1/.bash_profile"; echo ALIVE; [[ $- == *e* ]] && echo ERREXIT; echo "VAR=${MY_VAR:-}"; type -t exit' _ "$repo_root" 2>&1 \
+    bash --noprofile --norc -i -c 'source "$1"; echo ALIVE; [[ $- == *e* ]] && echo ERREXIT; echo "VAR=${MY_VAR:-}"; type -t exit' _ "$sm_profile" 2>&1 \
     | grep -vE 'job control|terminal process group' || true
 }
 for body in 'exit' 'exit 1' 'logout' 'set -e; false' 'set -euo pipefail; false' 'set -o errexit; false'; do
@@ -279,7 +280,7 @@ rm -f "$guard_local"
 
 (
   # shellcheck source=/dev/null
-  source "$repo_root/profile.d/motd.sh"
+  source "$sm_root/profile.d/motd.sh"
   msg="$tmp_home/motd-msg"
   # shellcheck disable=SC2016  # a literal $(...) on purpose: it must never run
   printf 'hi \033[2J\033(0there\r\n$(touch %s/pwned)\ttab\n' "$tmp_home" > "$msg"
@@ -302,7 +303,7 @@ rm -f "$guard_local"
 if [[ "${IS_LINUX:-false}" == "true" ]] && command ls --version 2>/dev/null | grep -q 'GNU coreutils'; then
   (
     # shellcheck source=/dev/null
-    source "$repo_root/profile.d/linux.sh"
+    source "$sm_root/profile.d/linux.sh"
     drive="$tmp_home/drive" meta="$tmp_home/meta" native="$tmp_home/native"
     mkdir -p "$drive" "$meta" "$native"
     for d in "$drive" "$meta" "$native"; do

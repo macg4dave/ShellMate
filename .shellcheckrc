@@ -5,3 +5,8 @@
 
 # Every file here is Bash (sourced modules have no shebang).
 shell=bash
+
+# Tests source tests/_root.sh; let ShellCheck find it (relative to the script)
+# and follow it, so the variables it sets are known.
+source-path=SCRIPTDIR
+external-sources=true
