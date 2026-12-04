@@ -29,6 +29,7 @@ test:
 	@bash tests/regressions.sh
 	@bash tests/release.sh
 	@bash tests/packaged.sh
+	@bash tests/upgrade.sh
 	@bash tests/release-hygiene.sh
 
 # Run the suite in disposable Linux containers (ubuntu, debian, fedora, bash 3.2).
