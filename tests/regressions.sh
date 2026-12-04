@@ -344,4 +344,19 @@ if [[ "${IS_LINUX:-false}" == "true" ]] && command ls --version 2>/dev/null | gr
   ) || exit 1
 fi
 
+# --- interactive shells: the cd listing wrapper ------------------------------
+
+# Interactive shells get ShellMate's cd wrapper, which lists the folder. Code
+# that resolves paths with $(cd ... && pwd) must not pick up that listing: the
+# documented reload (source ~/.bash_profile) and shellmate_doctor both do it.
+# shellcheck disable=SC2016  # $P expands in the child shell
+out="$(cd "$work" && P="$sm_profile" bash --noprofile --norc -i -c \
+  'source "$P"; source "$P"; declare -F sysinfo >/dev/null && echo reloaded; shellmate_doctor' \
+  2>/dev/null </dev/null)" || fail "interactive: sourcing twice failed"
+printf '%s\n' "$out" | grep -qx 'reloaded' || fail "interactive: modules missing after a reload: $out"
+printf '%s\n' "$out" | grep -qxF "install_root=$sm_root" ||
+  fail "interactive: shellmate_doctor install_root is wrong: $out"
+printf '%s\n' "$out" | grep -qxF "shellmate_version=$(cat "$sm_root/VERSION")" ||
+  fail "interactive: shellmate_doctor version is wrong: $out"
+
 echo "regressions: ok"

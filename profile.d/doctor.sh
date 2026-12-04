@@ -28,7 +28,8 @@ shellmate_doctor() {
 
     # The real install root: the directory above this module, symlinks resolved.
     local root
-    root="$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)" || root=""
+    # builtin: in an interactive shell, cd is ShellMate's own listing wrapper.
+    root="$(builtin cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)" || root=""
 
     local version="unknown"
     if [[ -n "$root" && -r "$root/VERSION" ]]; then
