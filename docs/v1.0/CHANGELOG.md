@@ -6,6 +6,12 @@ This repo is a portable Bash login profile (macOS + Linux) with helper functions
 
 ## Unreleased
 
+## 4.0.1 — 2026-12-04
+
+### Fixes
+
+- `shellmate_doctor` in an interactive shell reported `shellmate_version=unknown`, `packaged=N/A` and an `install_root` containing a folder listing: it found its root with `$(cd ... && pwd)`, which ran ShellMate's own `cd` wrapper (list after cd). Reloading with `source ~/.bash_profile` in an interactive shell had the same problem when finding the install root. Both now use `builtin cd`; a regression test covers an interactive reload and the doctor output.
+
 ## 4.0.0 — 2026-12-04
 
 ### Upgrading
